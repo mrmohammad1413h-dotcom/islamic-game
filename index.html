@@ -2,7 +2,14 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مغامرة التربية">
+<meta name="theme-color" content="#07050f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
 <title>مغامرة التربية الإسلامية</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
@@ -164,6 +171,15 @@ body.aiming canvas{cursor:none}
   .card{font-size:14px;padding:7px 10px} .slot .val{font-size:13px;min-height:34px} .slot .lab{font-size:12px}
   #board{top:96px;bottom:6px;gap:8px} .toast{font-size:15px;bottom:12px} .banner{font-size:34px}
 }
+
+/* ملء الشاشة على الجوال: تجاوز النتوء وأشرطة المتصفح */
+html,body{background:#07050f;height:100%;height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+.hud{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+#touch{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom)}
+#fsBox{display:none;margin-top:10px}
+#fsBox.on{display:block}
+#fsBox .alt{margin-top:6px}
+#fsHint{font-size:14px;color:#ffd23a;line-height:1.7;margin-top:6px}
 </style>
 </head>
 <body>
@@ -190,6 +206,7 @@ body.aiming canvas{cursor:none}
     <h1>مغامرة التربية الإسلامية</h1>
     <p>اختر الفصل الدراسي</p>
     <div class="stages grades" id="terms"></div>
+    <div id="fsBox"><button class="alt" id="fsBtn">⛶ ملء الشاشة</button><div id="fsHint"></div></div>
     <div class="padStatus">وصّل يد PS5 بالبلوتوث، ثم اضغط أي زر فيها</div>
     <p class="src">اختر الفصل بالأسهم أو العصا واضغط ✕ — أو المسه بإصبعك</p>
   </div>
@@ -2019,6 +2036,9 @@ function resize(){
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 addEventListener('resize', resize); resize();
+// بعض الجوالات تحدّث المقاس متأخرًا بعد التدوير
+addEventListener('orientationchange', () => { [80, 300, 700].forEach(ms => setTimeout(() => { resize(); dispatchEvent(new Event('resize')); }, ms)); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (innerWidth !== W || innerHeight !== H) resize(); });
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const rand = (a, b) => a + Math.random() * (b - a);
 const FONT = 'Tajawal, "Segoe UI", Tahoma, sans-serif';
@@ -2180,6 +2200,25 @@ const TOUCH = {dev: false, active: false, b: Array(17).fill(false), t: Array(17)
   addEventListener('pointerdown', function fs(){ removeEventListener('pointerdown', fs, true); if (!TOUCH.dev) return;
     try{ const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen; if (rq) Promise.resolve(rq.call(d)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); }catch(_){}
   }, true);
+})();
+
+// زر ملء الشاشة / نصيحة الإضافة للشاشة الرئيسية
+(function(){
+  const box = document.getElementById('fsBox'), btn = document.getElementById('fsBtn'), hint = document.getElementById('fsHint');
+  const d = document.documentElement, rq = d.requestFullscreen || d.webkitRequestFullscreen;
+  const standalone = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone;
+  const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inFrame = (() => { try{ return window.self !== window.top; }catch(_){ return true; } })();
+  if (!TOUCH.dev || standalone) return;
+  box.classList.add('on');
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  if (rq && !iOS && !inFrame){
+    btn.onclick = e => { e.stopPropagation(); try{ Promise.resolve(rq.call(d)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {})).catch(() => {}); }catch(_){} };
+    const upd = () => { btn.style.display = isFs() ? 'none' : ''; }; document.addEventListener('fullscreenchange', upd); document.addEventListener('webkitfullscreenchange', upd);
+  } else btn.style.display = 'none';
+  if (iOS) hint.innerHTML = 'للعب بملء الشاشة على الآيفون والآيباد: افتح الموقع في سفاري ← زر المشاركة <b>⬆︎</b> ← «إضافة إلى الشاشة الرئيسية»، ثم افتح اللعبة من أيقونتها';
+  else if (!rq || inFrame) hint.textContent = 'للعب بملء الشاشة: افتح الرابط مباشرة في كروم، ثم من القائمة ⋮ اختر «إضافة إلى الشاشة الرئيسية»';
+  else hint.textContent = 'أو من قائمة كروم ⋮ اختر «إضافة إلى الشاشة الرئيسية» لتفتح كالتطبيق';
 })();
 let padShown = null;
 function setPadStatus(ok){
