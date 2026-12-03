@@ -173,7 +173,7 @@ body.aiming canvas{cursor:none}
 }
 
 /* ملء الشاشة على الجوال: تجاوز النتوء وأشرطة المتصفح */
-html,body{background:#07050f;height:100%;height:100dvh;overscroll-behavior:none;touch-action:manipulation}
+html,body{background:#07050f;width:100%;max-width:100vw;height:100%;height:100dvh;overscroll-behavior:none;touch-action:manipulation}
 .hud{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 #touch{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom)}
 #fsBox{display:none;margin-top:10px}
@@ -2032,7 +2032,7 @@ function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = innerWidth; H = innerHeight;
   cv.width = W * DPR; cv.height = H * DPR;
-  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  cv.style.width = '100%'; cv.style.height = '100%'; // نسبة لا بكسلات حتى لا يحبس الصفحة على مقاس قديم بعد التدوير
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 }
 addEventListener('resize', resize); resize();
@@ -6191,7 +6191,7 @@ renderTerms();
   const cv2 = $('intro'), c = cv2.getContext('2d');
   let w = 0, h = 0, dpr = 1, t0 = performance.now(), done = false, skipT = -1;
   const COLS = [[255,140,40],[255,60,110],[255,40,170],[150,60,255],[60,110,255],[80,220,255]];
-  function fit(){ dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight; cv2.width = w * dpr; cv2.height = h * dpr; cv2.style.width = w + 'px'; cv2.style.height = h + 'px'; c.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function fit(){ dpr = Math.min(devicePixelRatio || 1, 2); w = innerWidth; h = innerHeight; cv2.width = w * dpr; cv2.height = h * dpr; cv2.style.width = '100%'; cv2.style.height = '100%'; c.setTransform(dpr, 0, 0, dpr, 0, 0); }
   fit(); addEventListener('resize', fit);
   const N = 900, P = Array.from({length: N}, (_, i) => { const a = Math.random() * 6.283, r = 200 + Math.random() * 600; return {a, r, sp: .5 + Math.random() * 1.5, col: COLS[i % COLS.length], z: Math.random(), y: (Math.random() - .5), ph: Math.random() * 6.28}; });
   const DUST = Array.from({length: 260}, () => ({x: Math.random(), y: .35 + Math.random() * .45, s: Math.random() * 2 + .5, v: (Math.random() - .5) * .02, ph: Math.random() * 6}));
