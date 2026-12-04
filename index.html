@@ -2030,6 +2030,10 @@ const STAGES8 = [
 
 const GRADES = [{id: 6, name: 'السادس', stages: STAGES6}, {id: 7, name: 'السابع', stages: STAGES7}, {id: 8, name: 'الثامن', stages: STAGES8}, {id: 9, name: 'التاسع', stages: STAGES}];
 const MAX_HEARTS = 5;
+// اللمس أصعب من اليد: قلوب أكثر ومهلة تمنع احتساب اللمسة الخاطئة المتكررة
+const touchPlay = () => typeof TOUCH !== 'undefined' && TOUCH.dev && realPads === 0;
+const maxH = () => touchPlay() ? 7 : MAX_HEARTS;
+let lastBad = 0;
 
 // =====================================================================
 //  أدوات عامة
@@ -2347,7 +2351,7 @@ function setHint(h){ $('qhint').textContent = h; }
 function setProg(i, n){ $('prog').textContent = `السؤال ${i} من ${n}`; }
 function updateHUD(){
   $('score').textContent = 'النقاط: ' + G.score;
-  $('hearts').textContent = '♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(MAX_HEARTS - Math.max(0, G.hearts));
+  $('hearts').textContent = '♥'.repeat(Math.max(0, G.hearts)) + '♡'.repeat(Math.max(0, maxH() - Math.max(0, G.hearts)));
 }
 function banner(text, color = 'var(--good)'){
   const b = $('banner'); b.textContent = text; b.style.color = color; b.classList.add('show');
@@ -2373,7 +2377,9 @@ function good(x, y){
   sfx.good(); rumble(.1, .4, 90); updateHUD();
 }
 function bad(x, y){
-  G.streak = 0; G.mistakes++; G.hearts--;
+  const now = performance.now(), grace = touchPlay() && now - lastBad < 1500;
+  lastBad = now;
+  G.streak = 0; if (!grace){ G.mistakes++; G.hearts--; }
   burst(x, y, '#ff5a5f', 30);
   floaters.push({x, y, text: 'خطأ', color: '#ff5a5f', life: 1});
   sfx.bad(); rumble(1, .6, 280); shake = .35;
@@ -2464,7 +2470,7 @@ function toMenu(){
 function startStage(){
   if (G.eng) G.eng.stop();
   G.chainNext = null;
-  G.score = 0; G.hearts = MAX_HEARTS; G.mistakes = 0; G.streak = 0;
+  G.score = 0; G.hearts = maxH(); lastBad = 0; G.mistakes = 0; G.streak = 0;
   particles = []; floaters = [];
   showScreen(null); $('hud').style.display = 'flex'; updateHUD();
   G.state = 'play';
